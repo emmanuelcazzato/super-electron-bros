@@ -3989,17 +3989,242 @@
     if (state !== 'transition') drawCircuitHud();
   }
 
-  function drawMarioBlock(block){ var sx = PLAT_EX + (block.x - plat.dist); if (sx < -80 || sx > W + 80) return; var cy = GROUND - 158 + (block.h || 0); ctx.fillStyle = block.used ? '#8a7a5c' : block.bit === 1 ? '#fff' : '#111'; rr(sx - 27, cy - 27, 54, 54, 9); ctx.fill(); ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = block.bit === 1 ? '#111' : '#fff'; ctx.font = '800 34px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(block.used ? '✓' : String(block.bit), sx, cy + 12); }
-  function drawCircuitDoor(door){ var sx = PLAT_EX + (door.x - plat.dist); if (sx < -120 || sx > W + 120) return; ctx.fillStyle = doorOpen(door) ? 'rgba(61,220,151,.35)' : 'rgba(230,57,70,.45)'; rr(sx - 34, GROUND - 210, 68, 210, 12); ctx.fill(); ctx.strokeStyle = doorOpen(door) ? '#3ddc97' : '#e63946'; ctx.lineWidth = 4; ctx.stroke(); label(doorTitle(door), sx, GROUND - 226, '#ffdf8a', 'center', 15); label(doorRequirement(door), sx, GROUND - 104, '#fff', 'center', 14); }
-  function drawCircuitHud(){ label('Munitions 1/0 : ' + plat.ammo, W - 110, 34, '#ffdf8a', 'center', 16); }
+  function drawCircuitDoor(door){
+    var sx = PLAT_EX + (door.x - plat.dist);
+    if (sx < -170 || sx > W + 170) return;
+    var o = doorOpenAnim(door);
+    var ouverte = doorOpen(door);
+    var estProchaine = nextDoor() === door;
+    if (estProchaine && state === 'playing') {
+      var halo = ctx.createRadialGradient(sx, GROUND - 110, 8, sx, GROUND - 110, 150);
+      halo.addColorStop(0, ouverte ? 'rgba(61,220,151,.28)' : 'rgba(230,57,70,.30)');
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sx, GROUND - 110, 150, 0, 7); ctx.fill();
+    }
+    // piliers
+    [-58, 42].forEach(function(off){
+      var pg = ctx.createLinearGradient(sx + off, 0, sx + off + 16, 0);
+      pg.addColorStop(0, '#54679c'); pg.addColorStop(0.5, '#aebdd6'); pg.addColorStop(1, '#54679c');
+      ctx.fillStyle = pg; rr(sx + off, GROUND - 196, 16, 196, 5); ctx.fill();
+      ctx.strokeStyle = '#33477c'; ctx.lineWidth = 2; ctx.stroke();
+    });
+    // panneau qui se rétracte vers le haut
+    var panelH = (1 - o) * 188;
+    if (panelH > 5) {
+      var rg = ctx.createLinearGradient(sx - 42, 0, sx + 42, 0);
+      if (door.kind === 'inverseur' && door.target === 1) {
+        rg.addColorStop(0, '#7d8dab'); rg.addColorStop(0.5, '#e8eefb'); rg.addColorStop(1, '#7d8dab');
+      } else if (door.kind === 'logique') {
+        rg.addColorStop(0, '#5b4390'); rg.addColorStop(0.5, '#9a7fd4'); rg.addColorStop(1, '#5b4390');
+      } else {
+        rg.addColorStop(0, '#b97e00'); rg.addColorStop(0.5, '#ffdf8a'); rg.addColorStop(1, '#b97e00');
+      }
+      ctx.fillStyle = rg; rr(sx - 42, GROUND - panelH, 84, panelH, 8); ctx.fill();
+      ctx.strokeStyle = ouverte ? '#3ddc97' : '#e63946'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = 'rgba(30,20,60,.45)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (var py = GROUND - panelH + 26; py < GROUND - 10; py += 34) {
+        ctx.beginPath(); ctx.moveTo(sx - 30, py); ctx.lineTo(sx + 30, py); ctx.stroke();
+      }
+    } else {
+      ctx.strokeStyle = 'rgba(61,220,151,.85)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
+      ctx.beginPath(); ctx.moveTo(sx, GROUND - 188); ctx.lineTo(sx, GROUND); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // voyants sur les piliers
+    [-50, 50].forEach(function(off){
+      ctx.beginPath(); ctx.arc(sx + off, GROUND - 176, 7, 0, 7);
+      ctx.fillStyle = ouverte ? '#3ddc97' : '#e63946'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+    });
+    // panneau d'annonce
+    ctx.fillStyle = 'rgba(8,22,56,.94)';
+    rr(sx - 104, GROUND - 272, 208, 62, 12); ctx.fill();
+    ctx.strokeStyle = ouverte ? '#3ddc97' : '#e63946'; ctx.lineWidth = 2.5; ctx.stroke();
+    label(doorTitle(door), sx, GROUND - 243, '#f4f7ff', 'center', 20);
+    label('il faut ' + doorRequirement(door), sx, GROUND - 221, ouverte ? '#3ddc97' : '#ffdf8a', 'center', 15);
+    if (estProchaine && !ouverte && state === 'playing') {
+      var bob = Math.sin(elapsed * 6) * 5;
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath(); ctx.arc(sx + 104, GROUND - 272 + bob, 15, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      label('!', sx + 104, GROUND - 265 + bob, '#fff', 'center', 19);
+    }
+  }
+  function drawCircuitHud(){
+    ctx.fillStyle = 'rgba(8,22,56,.88)';
+    rr(130, 10, 700, 138, 16); ctx.fill();
+    ctx.strokeStyle = plat.binaryFlash > 0 ? '#e63946' : '#ffc93c'; ctx.lineWidth = 2; ctx.stroke();
+    var franchies = plat.doors.filter(function(dr){ return dr.passedE; }).length;
+    var etatCommande = manche === 2 ? 'A = ' + cmdA + ' · B = ' + cmdB
+      : manche === 0 ? 'GRILLE = ' + gate : 'COMMANDE = ' + gate + ' · SORTIE = ' + (1 - gate);
+    ctx.fillStyle = '#ffdf8a'; ctx.textAlign = 'center';
+    ctx.font = '800 20px "Bricolage Grotesque", sans-serif';
+    ctx.fillText(['TRANSISTORS', 'INVERSEUR', 'NAND · NOR'][manche] + '   ·   portes ' + franchies + '/' + plat.doors.length + '   ·   ' + etatCommande, W / 2, 36);
+    if (plat.bugSlow > 0 || plat.bugFast > 0) {
+      ctx.fillStyle = plat.bugSlow > 0 ? '#3ddc97' : '#ff8a94';
+      ctx.textAlign = 'right'; ctx.font = '700 13px "Atkinson Hyperlegible", sans-serif';
+      ctx.fillText(plat.bugSlow > 0 ? 'Bug ralenti !' : 'Bug accéléré !', 820, 36);
+    }
+    // Consigne : réponse affichée en apprentissage, puis « trouve dix / treize en binaire »
+    var cible = plat.binaryTarget, n = cible.length, valeur = binaryValue();
+    var construit = binaryBuiltValue(), termine = plat.binaryIndex >= n;
+    ctx.fillStyle = termine ? '#3ddc97' : '#ffc93c'; ctx.textAlign = 'center';
+    ctx.font = '800 21px "Bricolage Grotesque", sans-serif';
+    ctx.fillText(termine ? cible + ' = ' + valeur + ' trouvé ! Le Bug est ralenti'
+      : binaryConsigne(), W / 2, 62);
+    // Cases : bit révélé une fois construit ; « ? » tant que la réponse est masquée.
+    // Le poids de chaque case (8, 4, 2, 1…) apparaît avec l'indice.
+    var slotW = 38, gapS = 8, totalW = n * slotW + (n - 1) * gapS;
+    var startX = W / 2 - totalW / 2 + 18, slotY = 72, poids = binaryWeights();
+    ctx.fillStyle = '#ffdf8a'; ctx.textAlign = 'right';
+    ctx.font = '800 15px "Bricolage Grotesque", sans-serif';
+    ctx.fillText('BITS', startX - 12, slotY + 26);
+    for (var k = 0; k < n; k++) {
+      var bit = cible.charAt(k), cx = startX + k * (slotW + gapS);
+      var rempli = k < plat.binaryIndex, prochain = k === plat.binaryIndex;
+      var affiche = rempli || manche === 0;
+      ctx.fillStyle = rempli ? (bit === '1' ? '#f7f7f2' : '#101014')
+        : affiche ? 'rgba(26,58,128,.75)' : 'rgba(16,38,92,.9)';
+      rr(cx, slotY, slotW, 40, 7); ctx.fill();
+      ctx.strokeStyle = plat.binaryFlash > 0 && prochain ? '#e63946'
+        : prochain ? '#ffc93c' : rempli ? '#3ddc97' : '#2a4a96';
+      ctx.lineWidth = prochain ? 3 + Math.sin(elapsed * 6) * 1.1 : 2; ctx.stroke();
+      ctx.fillStyle = rempli ? (bit === '1' ? '#111' : '#fff')
+        : affiche ? 'rgba(219,230,255,.6)' : '#ffdf8a';
+      ctx.font = '800 21px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(affiche ? bit : '?', cx + slotW / 2, slotY + 24);
+      if (plat.binaryHint) {
+        ctx.fillStyle = rempli && bit === '1' ? '#8a6100' : 'rgba(185,200,242,.9)';
+        ctx.font = '700 11px "Atkinson Hyperlegible", sans-serif';
+        ctx.fillText(String(poids[k]), cx + slotW / 2, slotY + 37);
+      }
+    }
+    ctx.fillStyle = termine ? '#3ddc97' : '#ffdf8a';
+    ctx.textAlign = 'left'; ctx.font = '800 17px "Bricolage Grotesque", sans-serif';
+    ctx.fillText(manche === 0 || termine ? '= ' + valeur : '= ?', startX + totalW + 12, slotY + 26);
+    // Compteur décimal en direct + indice progressif
+    ctx.textAlign = 'center';
+    ctx.font = '700 15px "Atkinson Hyperlegible", sans-serif';
+    ctx.fillStyle = '#dbe6ff';
+    var ligne = termine
+      ? 'Valeur construite : ' + construit + ' / ' + valeur + ' · pile !'
+      : 'Valeur construite : ' + construit + ' / ' + valeur + ' · reste ' + (valeur - construit)
+        + (plat.binaryHint && manche > 0 ? '   ·   Indice : ' + binaryHintText()
+           : manche > 0 ? '   ·   indice après 5 s ou un bit faux' : '   ·   ' + binaryHintText());
+    ctx.fillText(ligne, W / 2, 134);
+  }
+  function drawMarioBlock(block){
+    var sx = PLAT_EX + (block.x - plat.dist);
+    if (sx < -80 || sx > W + 80) return;
+    var cy = GROUND - 172 - Math.sin(block.bounce * Math.PI) * 14
+      + (block.used ? 0 : Math.sin(elapsed * 2.4 + block.x) * 2.5);
+    // ombre portée sur la piste
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.ellipse(sx, GROUND + 6, 34, 6, 0, 0, 7); ctx.fill();
+    var attendu = plat.binaryTarget.charAt(plat.binaryIndex);
+    if (!block.used && attendu !== '' && state === 'playing') {
+      var halo = ctx.createRadialGradient(sx, cy, 6, sx, cy, 74);
+      halo.addColorStop(0, 'rgba(255,223,138,.26)'); halo.addColorStop(1, 'rgba(255,223,138,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(sx, cy, 74, 0, 7); ctx.fill();
+    }
+    var bg = ctx.createLinearGradient(sx, cy - 36, sx, cy + 36);
+    if (block.used && block.wrong) { bg.addColorStop(0, '#8a2432'); bg.addColorStop(1, '#5b1620'); }
+    else if (block.used) { bg.addColorStop(0, '#8a7a5c'); bg.addColorStop(1, '#5c4f38'); }
+    else if (block.bit === 1) { bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#e6e6dc'); }
+    else { bg.addColorStop(0, '#2c2c33'); bg.addColorStop(1, '#0b0b0f'); }
+    ctx.fillStyle = bg; rr(sx - 36, cy - 36, 72, 72, 10); ctx.fill();
+    ctx.strokeStyle = block.used ? (block.wrong ? '#e63946' : '#3d3424') : block.bit === 1 ? '#111' : '#ffc93c';
+    ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.strokeStyle = !block.used && block.bit === 1 ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.32)';
+    ctx.lineWidth = 2; rr(sx - 28, cy - 28, 56, 56, 8); ctx.stroke();
+    ctx.fillStyle = !block.used && block.bit === 1 ? 'rgba(0,0,0,.55)' : 'rgba(255,223,138,.9)';
+    [[-27, -27], [27, -27], [-27, 27], [27, 27]].forEach(function(rv){
+      ctx.beginPath(); ctx.arc(sx + rv[0], cy + rv[1], 3.2, 0, 7); ctx.fill();
+    });
+    ctx.textAlign = 'center';
+    if (block.used) {
+      ctx.fillStyle = block.wrong ? '#ffd9dd' : 'rgba(255,243,214,.85)';
+      ctx.font = '800 30px "Bricolage Grotesque", sans-serif';
+      ctx.fillText(block.wrong ? '✕' : '✓', sx, cy + 11);
+    } else {
+      ctx.fillStyle = block.bit === 1 ? '#111' : '#fff';
+      ctx.font = '800 44px "Bricolage Grotesque", sans-serif';
+      ctx.fillText(String(block.bit), sx, cy + 16);
+      // petit badge « ? » façon bloc Mario
+      ctx.beginPath(); ctx.arc(sx + 36, cy - 36, 12, 0, 7);
+      ctx.fillStyle = '#ffc93c'; ctx.fill();
+      ctx.strokeStyle = '#8a6100'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#5a3c00'; ctx.font = '800 15px "Bricolage Grotesque", sans-serif';
+      ctx.fillText('?', sx + 36, cy - 31);
+    }
+  }
   function drawCircuit(){
+    if (!plat || !plat.doors) circuitReset(manche);
     drawCarteMere(plat.dist);
-    (plat.platforms || []).forEach(function(pf){ var px = PLAT_EX + (pf.x - plat.dist); if (px > -pf.w - 40 && px < W + 40) { ctx.fillStyle = '#17356f'; rr(px, GROUND + pf.top, pf.w, 18, 8); ctx.fill(); ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.stroke(); } });
+    // départ et arrivée
+    var startSx = PLAT_EX + (0 - plat.dist);
+    if (startSx > -140) {
+      ctx.fillStyle = '#8fa3cc'; ctx.fillRect(startSx - 4, GROUND - 118, 8, 118);
+      ctx.fillStyle = '#17336f'; rr(startSx - 62, GROUND - 162, 124, 46, 10); ctx.fill();
+      ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 2; ctx.stroke();
+      label('DÉPART', startSx, GROUND - 133, '#ffdf8a', 'center', 17);
+    }
+    var finSx = PLAT_EX + (plat.finishX - plat.dist);
+    if (finSx < W + 160) {
+      ctx.fillStyle = '#8fa3cc';
+      ctx.fillRect(finSx - 6, GROUND - 210, 12, 210);
+      ctx.fillRect(finSx + 96, GROUND - 210, 12, 210);
+      var ag = ctx.createLinearGradient(finSx, GROUND - 252, finSx, GROUND - 204);
+      ag.addColorStop(0, '#ffe9a8'); ag.addColorStop(1, '#e09a00');
+      ctx.fillStyle = ag; rr(finSx - 26, GROUND - 254, 154, 48, 12); ctx.fill();
+      ctx.strokeStyle = '#8a6100'; ctx.lineWidth = 2.5; ctx.stroke();
+      label('ARRIVÉE', finSx + 51, GROUND - 223, '#5a3c00', 'center', 20);
+      ctx.strokeStyle = 'rgba(255,201,60,.8)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
+      ctx.beginPath(); ctx.moveTo(finSx + 51, GROUND - 204); ctx.lineTo(finSx + 51, GROUND); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // bits-or
+    plat.coins.forEach(function(coin){
+      if (coin.taken) return;
+      var sx = PLAT_EX + (coin.x - plat.dist);
+      if (sx < -50 || sx > W + 50) return;
+      var cy = GROUND - 34 - coin.h + Math.sin(elapsed * 3 + coin.x) * 3;
+      var squashX = Math.abs(Math.cos(elapsed * 4 + coin.x * 0.01)) * 0.7 + 0.3;
+      ctx.save(); ctx.translate(sx, cy); ctx.scale(squashX, 1);
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7);
+      var cg = ctx.createRadialGradient(-5, -6, 3, 0, 0, 18);
+      cg.addColorStop(0, '#fff3c4'); cg.addColorStop(1, '#e09a00');
+      ctx.fillStyle = cg; ctx.fill();
+      ctx.strokeStyle = '#8a6100'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#5a3c00'; ctx.font = '800 19px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('1', 0, 7);
+      ctx.restore();
+    });
     plat.marioBlocks.forEach(drawMarioBlock);
     plat.doors.forEach(drawCircuitDoor);
-    t.x = PLAT_EX - plat.gap;
-    if (!plat.training) drawBug();
+    if (state === 'accueil') t.legPhase = elapsed * 9;
+    t.x = electronScreenX() - plat.gap;
+    drawBug();
     drawPlatElectron();
+    // bits qui sortent des blocs cognés
+    plat.bitPops.forEach(function(pop){
+      ctx.globalAlpha = Math.max(0, Math.min(1, pop.life * 1.6));
+      ctx.beginPath(); ctx.arc(pop.x, pop.y, 21, 0, 7);
+      ctx.fillStyle = pop.bit === 1 ? '#f7f7f2' : '#101014'; ctx.fill();
+      ctx.strokeStyle = pop.bonus ? '#ffc93c' : pop.correct ? '#3ddc97' : '#e63946';
+      ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = pop.bit === 1 ? '#111' : '#fff';
+      ctx.font = '800 26px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(pop.bit), pop.x, pop.y + 9);
+    });
+    ctx.globalAlpha = 1;
+    plat.floaters.forEach(function(f){
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+      ctx.fillStyle = f.color;
+      ctx.font = '800 24px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(f.txt, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
     drawCircuitHud();
   }
 
