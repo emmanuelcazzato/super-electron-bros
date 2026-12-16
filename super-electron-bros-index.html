@@ -4161,6 +4161,7 @@
   function drawCircuit(){
     if (!plat || !plat.doors) circuitReset(manche);
     drawCarteMere(plat.dist);
+    (plat.platforms || []).forEach(function(pf){ var px = PLAT_EX + (pf.x - plat.dist); if (px > -pf.w - 40 && px < W + 40) { ctx.fillStyle = '#17356f'; rr(px, GROUND + pf.top, pf.w, 18, 8); ctx.fill(); ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.stroke(); } });
     // départ et arrivée
     var startSx = PLAT_EX + (0 - plat.dist);
     if (startSx > -140) {
