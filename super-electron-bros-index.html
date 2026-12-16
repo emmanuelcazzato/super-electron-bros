@@ -3989,6 +3989,9 @@
     if (state !== 'transition') drawCircuitHud();
   }
 
+  function drawMarioBlock(block){ var sx = PLAT_EX + (block.x - plat.dist); if (sx < -80 || sx > W + 80) return; var cy = GROUND - 158 + (block.h || 0); ctx.fillStyle = block.used ? '#8a7a5c' : block.bit === 1 ? '#fff' : '#111'; rr(sx - 27, cy - 27, 54, 54, 9); ctx.fill(); ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = block.bit === 1 ? '#111' : '#fff'; ctx.font = '800 34px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(block.used ? '✓' : String(block.bit), sx, cy + 12); }
+  function drawCircuitDoor(door){ var sx = PLAT_EX + (door.x - plat.dist); if (sx < -120 || sx > W + 120) return; ctx.fillStyle = doorOpen(door) ? 'rgba(61,220,151,.35)' : 'rgba(230,57,70,.45)'; rr(sx - 34, GROUND - 210, 68, 210, 12); ctx.fill(); ctx.strokeStyle = doorOpen(door) ? '#3ddc97' : '#e63946'; ctx.lineWidth = 4; ctx.stroke(); label(doorTitle(door), sx, GROUND - 226, '#ffdf8a', 'center', 15); label(doorRequirement(door), sx, GROUND - 104, '#fff', 'center', 14); }
+  function drawCircuitHud(){ label('Munitions 1/0 : ' + plat.ammo, W - 110, 34, '#ffdf8a', 'center', 16); }
   function drawCircuit(){
     drawCarteMere(plat.dist);
     (plat.platforms || []).forEach(function(pf){ var px = PLAT_EX + (pf.x - plat.dist); if (px > -pf.w - 40 && px < W + 40) { ctx.fillStyle = '#17356f'; rr(px, GROUND + pf.top, pf.w, 18, 8); ctx.fill(); ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.stroke(); } });
