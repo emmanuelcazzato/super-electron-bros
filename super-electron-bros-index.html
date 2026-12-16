@@ -3989,6 +3989,17 @@
     if (state !== 'transition') drawCircuitHud();
   }
 
+  function drawCircuit(){
+    drawCarteMere(plat.dist);
+    (plat.platforms || []).forEach(function(pf){ var px = PLAT_EX + (pf.x - plat.dist); if (px > -pf.w - 40 && px < W + 40) { ctx.fillStyle = '#17356f'; rr(px, GROUND + pf.top, pf.w, 18, 8); ctx.fill(); ctx.strokeStyle = '#ffc93c'; ctx.lineWidth = 3; ctx.stroke(); } });
+    plat.marioBlocks.forEach(drawMarioBlock);
+    plat.doors.forEach(drawCircuitDoor);
+    t.x = PLAT_EX - plat.gap;
+    if (!plat.training) drawBug();
+    drawPlatElectron();
+    drawCircuitHud();
+  }
+
   /* ---------- Entrées ---------- */
   function repondrePrediction(oui){
     audioInit();
